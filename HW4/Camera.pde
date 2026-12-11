@@ -45,7 +45,14 @@ public class Camera extends GameObject {
         // the near plane and the far plane of the camera.
         // Where GH_FOV has been declared as a global variable.
         // Finally, pass the result into projection matrix.
-
+        projection = Matrix4.Identity();
+        float fovRadians = radians(GH_FOV) / 2.0f;
+        float aspectRatio = (float) w / h;
+        projection.m[5] = aspectRatio;
+        projection.m[10] = (far / (far - near)) * tan(fovRadians);
+        projection.m[11] = (far * near / (near - far)) * tan(fovRadians);
+        projection.m[14] = tan(fovRadians);
+        projection.m[15] = 0.0f;
     }
 
     void setPositionOrientation(Vector3 pos, float rotX, float rotY) {
@@ -63,7 +70,28 @@ public class Camera extends GameObject {
         // the point the camera is looking at.
         // We uses topVector = (0,1,0) to calculate the eye matrix.
         // Finally, pass the result into worldView matrix.
+        Vector3 topVector = new Vector3(0, 1, 0);
+        Vector3 viewVector = Vector3.sub(lookat, pos);
+        viewVector.normalize();
 
-        worldView = Matrix4.Identity();
+        Vector3 rightVector = Vector3.cross(topVector, viewVector);
+        rightVector.normalize();
+        Vector3 upVector = Vector3.cross(viewVector, rightVector);
+        upVector.normalize();
+
+        Matrix4 rotation = Matrix4.Identity();
+        rotation.m[0] = rightVector.x;
+        rotation.m[1] = rightVector.y;
+        rotation.m[2] = rightVector.z;
+        rotation.m[4] = upVector.x;
+        rotation.m[5] = upVector.y;
+        rotation.m[6] = upVector.z;
+        rotation.m[8] = viewVector.x;
+        rotation.m[9] = viewVector.y;
+        rotation.m[10] = viewVector.z;
+
+        Matrix4 mirrorX = Matrix4.Identity();
+        mirrorX.m[0] = -1.0f;
+        worldView = mirrorX.mult(rotation).mult(Matrix4.Trans(pos.mult(-1)));
     }
 }
