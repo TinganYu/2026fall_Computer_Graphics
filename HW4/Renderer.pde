@@ -88,6 +88,8 @@ public class Inspector {
     
     String inspectName = "xyz";
     MaterialButton materialButton;
+    MaterialButton textureButton;
+    MaterialButton textureOrientationButton;
 
     public Inspector() {
 
@@ -144,6 +146,14 @@ public class Inspector {
         materialButton = new MaterialButton(box.pos.add(new Vector3(40, 30 + 3 * 20 + 350, 0)),
                 new Vector3(120, 40, 0));
         materialButton.setBoxAndClickColor(color(150), color(100));
+        textureButton = new MaterialButton(materialButton.pos.add(new Vector3(125, 0, 0)),
+                new Vector3(35, 40, 0));
+        textureButton.name = "...";
+        textureButton.setBoxAndClickColor(color(150), color(100));
+        textureOrientationButton = new MaterialButton(materialButton.pos.add(new Vector3(0, 40, 0)),
+                new Vector3(120, 20, 0));
+        textureOrientationButton.name = "Flip V: Off";
+        textureOrientationButton.setBoxAndClickColor(color(150), color(100));
     }
 
     public void run() {
@@ -237,12 +247,36 @@ public class Inspector {
                             materialButton.name = "PhongMaterial";
                             break;
                         case PM:
+                            gameObject.me = MaterialEnum.TM;
+                            gameObject.material = new TextureMaterial();
+                            materialButton.name = "TextureMaterial";
+                            break;
+                        case TM:
                             gameObject.me = MaterialEnum.DM;
                             gameObject.material = new DepthMaterial();
                             materialButton.name = "DepthMaterial";
                             break;
                     }
                 });
+
+                if (gameObject.me == MaterialEnum.TM) {
+                    TextureMaterial textureMaterial = (TextureMaterial) gameObject.material;
+                    textureButton.run(() -> {
+                        String texturePath = selectTextureFile();
+                        if (!texturePath.equals("")) {
+                            Vector3 albedo = gameObject.material.albedo.copy();
+                            boolean flipV = textureFlipVForAssetPair(
+                                    gameObject.name, texturePath, textureMaterial.flipV);
+                            gameObject.material = new TextureMaterial(texturePath, flipV);
+                            gameObject.material.albedo = albedo;
+                        }
+                    });
+                    textureOrientationButton.name = "Flip V: " + (textureMaterial.flipV ? "On" : "Off");
+                    textureOrientationButton.run(() -> {
+                        textureMaterial.toggleFlipV();
+                        textureOrientationButton.name = "Flip V: " + (textureMaterial.flipV ? "On" : "Off");
+                    });
+                }
             } else if (gameObject.getClass() == Light.class) {
                 textAlign(LEFT, CENTER);
                 textSize(15);

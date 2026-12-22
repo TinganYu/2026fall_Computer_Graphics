@@ -10,27 +10,30 @@ class Mesh {
     Mesh(String fname) {
         String[] fin=loadStrings(fname);
         for (int i=0; i<fin.length; i+=1) {
-            String line=fin[i];
-            if (line.indexOf("# ")!=-1) {
+            String line=fin[i].trim();
+            int commentIndex=line.indexOf('#');
+            if (commentIndex!=-1) {
+                line=line.substring(0, commentIndex).trim();
+            }
+            if (line.length()==0) {
                 continue;
-            } else if (line.indexOf("v ")!=-1) {
-                String[] s=line.split(" ");
+            }
+
+            String[] s=line.split("\\s+");
+            if (s[0].equals("v")) {
                 verts.add(new Vector3(float(s[1]), float(s[2]), float(s[3])));
-            } else if (line.indexOf("vt ")!=-1) {
-                String[] s=line.split(" ");
+            } else if (s[0].equals("vt")) {
                 uvs.add(new Vector3(float(s[1]), float(s[2]), 0));
-            } else if (line.indexOf("vn ")!=-1) {
-                String[] s=line.split(" ");
+            } else if (s[0].equals("vn")) {
                 normals.add(new Vector3(float(s[1]), float(s[2]), float(s[3])));
-            } else if (line.indexOf("c ")!=-1) {
+            } else if (s[0].equals("c")) {
                 int a, b, c=0;
-                if (line.charAt(2)=='*') {
+                if (s[1].equals("*")) {
                     int v_ix=verts.size();
                     a=v_ix-2;
                     b=v_ix-1;
                     c=v_ix;
                 } else {
-                    String[] s=line.split(" ");
                     a=int(s[1]);
                     b=int(s[2]);
                     c=int(s[3]);
@@ -38,113 +41,46 @@ class Mesh {
                 Vector3 v1=verts.get(a-1);
                 Vector3 v2=verts.get(b-1);
                 Vector3 v3=verts.get(c-1);
-            } else if (line.indexOf("f ")!=-1) {
-                int num_slashes=0;
-                int last_slash_ix=0;
-                boolean double_slashes=false;
-                StringBuilder sb=new StringBuilder(line);
-                for (int j=0; j<line.length(); j+=1) {
-
-
-                    if (sb.charAt(j)=='/') {
-                        sb.setCharAt(j, ' ');
-                        if (last_slash_ix==i-1) double_slashes=true;
-                        last_slash_ix=i;
-                        num_slashes++;
-                    }
-                }
-                line=new String(sb);
-
-                int a=0, b=0, c=0, d=0;
-                int at=0, bt=0, ct=0, dt=0;
-                boolean wild=line.charAt(2)=='*';
-                boolean wild2=line.charAt(3)=='*';
-                boolean isQuad=false;
-                String[] s=line.split(" ");
-                if (wild) {
-                } else if (num_slashes==0) {
-                    isQuad= s.length==5;
-                    if (isQuad) {
-                        a=int(s[1]);
-                        b=int(s[2]);
-                        c=int(s[3]);
-                        d=int(s[4]);
-                    } else {
-                        a=int(s[1]);
-                        b=int(s[2]);
-                        c=int(s[3]);
-                    }
-                    at = a;
-                    bt = b;
-                    ct = c;
-                    dt = d;
-                } else if (num_slashes==3) {
-                    a=int(s[1]);
-                    at=int(s[2]);
-                    b=int(s[3]);
-                    bt=int(s[4]);
-                    c=int(s[5]);
-                    ct=int(s[6]);
-                } else if (num_slashes==4) {
-                    a=int(s[1]);
-                    at=int(s[2]);
-                    b=int(s[3]);
-                    bt=int(s[4]);
-                    c=int(s[5]);
-                    ct=int(s[6]);
-                    d=int(s[7]);
-                    dt=int(s[8]);
-                    isQuad=true;
-                } else if (num_slashes==6) {
-                    if (double_slashes) {
-                        a=int(s[1]);
-                        at=int(s[1]);
-                        b=int(s[3]);
-                        bt=int(s[3]);
-                        c=int(s[5]);
-                        ct=int(s[5]);
-                    } else {
-                        a=int(s[1]);
-                        at=int(s[2]);
-                        b=int(s[4]);
-                        bt=int(s[5]);
-                        c=int(s[7]);
-                        ct=int(s[8]);
-                    }
-                } else if (num_slashes==8) {
-                    isQuad=true;
-                    if (double_slashes) {
-                        a=int(s[1]);
-                        at=int(s[1]);
-                        b=int(s[3]);
-                        bt=int(s[3]);
-                        c=int(s[5]);
-                        ct=int(s[5]);
-                        d=int(s[7]);
-                        dt=int(s[7]);
-                    } else {
-                        a=int(s[1]);
-                        at=int(s[2]);
-                        b=int(s[4]);
-                        bt=int(s[5]);
-                        c=int(s[7]);
-                        ct=int(s[8]);
-                        d=int(s[10]);
-                        dt=int(s[11]);
-                    }
-                } else {
-                    continue;
+            } else if (s[0].equals("f")) {
+                if (s.length < 4) {
+                    throw new IllegalArgumentException("OBJ face has fewer than three vertices at line " + (i + 1));
                 }
 
+                int vertexCount=s.length-1;
+                int[] vertexIndices=new int[vertexCount];
+                int[] uvIndices=new int[vertexCount];
+                int[] normalIndices=new int[vertexCount];
+                for (int j=0; j<vertexCount; j++) {
+                    String[] indices=s[j+1].split("/", -1);
+                    if (indices.length > 3 || indices[0].length() == 0) {
+                        throw new IllegalArgumentException("Invalid OBJ face vertex at line " + (i + 1));
+                    }
+                    vertexIndices[j]=parseObjIndex(indices[0], verts.size(), "vertex", i + 1);
+                    uvIndices[j]=(indices.length > 1 && indices[1].length() > 0)
+                            ? parseObjIndex(indices[1], uvs.size(), "UV", i + 1) : -1;
+                    normalIndices[j]=(indices.length > 2 && indices[2].length() > 0)
+                            ? parseObjIndex(indices[2], normals.size(), "normal", i + 1) : -1;
+                }
 
-                addFace(a, at, b, bt, c, ct);
-                if (isQuad) {
-                    addFace(a, at, c, ct, d, dt);
+                for (int j=1; j<vertexCount-1; j++) {
+                    addFace(
+                            vertexIndices[0], uvIndices[0], normalIndices[0],
+                            vertexIndices[j], uvIndices[j], normalIndices[j],
+                            vertexIndices[j+1], uvIndices[j+1], normalIndices[j+1]);
                 }
             }
         }
         if(normals.size()==0)calcNormal();
-        //calcTangent();
+    }
+
+    int parseObjIndex(String value, int elementCount, String elementName, int lineNumber) {
+        int objIndex=Integer.parseInt(value);
+        int index=(objIndex > 0) ? objIndex-1 : elementCount+objIndex;
+        if (objIndex == 0 || index < 0 || index >= elementCount) {
+            throw new IllegalArgumentException(
+                    "Invalid OBJ " + elementName + " index " + objIndex + " at line " + lineNumber);
+        }
+        return index;
     }
 
     void calcTangent() {
@@ -223,39 +159,24 @@ class Mesh {
     }
 
 
-    void addFace(int a, int at, int b, int bt, int c, int ct) {
-        a-=1;
-        b-=1;
-        c-=1;
-        at-=1;
-        bt-=1;
-        ct-=1;
-        int[] v_ix={a, b, c};
-        int[] uv_ix={at, bt, ct};
-        Vector3 v1=verts.get(a);
-        Vector3 v2=verts.get(b);
-        Vector3 v3=verts.get(c);
-        Vector3[] vs={v1, v2, v3};
-        Vector3[] normal=new Vector3[3];
-        if (normals.size()==0) {
-            for (int i=0; i<3; i+=1) {
-                Vector3 n=Vector3.cross(Vector3.sub(vs[(i+1)%3], vs[i]), Vector3.sub(vs[(i+2)%3], vs[i])).unit_vector();
-                normal[i]=n;
-            }
-        }else{
-            normal[0] = (a >= 0 && a < normals.size()) ? normals.get(a) : new Vector3(0, 0, 0);
-            normal[1] = (b >= 0 && b < normals.size()) ? normals.get(b) : new Vector3(0, 0, 0);
-            normal[2] = (c >= 0 && c < normals.size()) ? normals.get(c) : new Vector3(0, 0, 0);
+    void addFace(int a, int at, int an, int b, int bt, int bn, int c, int ct, int cn) {
+        int[] vertexIndices={a, b, c};
+        int[] uvIndices={at, bt, ct};
+        int[] normalIndices={an, bn, cn};
+        Vector3[] vs={verts.get(a), verts.get(b), verts.get(c)};
+        Vector3 faceNormal=Vector3.cross(Vector3.sub(vs[1], vs[0]), Vector3.sub(vs[2], vs[0]));
+        if (faceNormal.norm() > 1e-8f) {
+            faceNormal.normalize();
         }
-        if (uvs.size()>=1) {
-            Vector3[] us={uvs.get(at), uvs.get(bt), uvs.get(ct)};
-            int[] triangle={a, b, c};
-            triangles.add(new Triangle(vs, us, normal, triangle));
-        } else {
-            Vector3[] us={null, null, null};
-            int[] triangle={a, b, c};
-            triangles.add(new Triangle(vs, us, normal, triangle));
+
+        Vector3[] faceNormals=new Vector3[3];
+        Vector3[] faceUvs=new Vector3[3];
+        for (int i=0; i<3; i++) {
+            faceNormals[i]=(normalIndices[i] >= 0)
+                    ? normals.get(normalIndices[i]) : faceNormal.copy();
+            faceUvs[i]=(uvIndices[i] >= 0) ? uvs.get(uvIndices[i]) : null;
         }
+        triangles.add(new Triangle(vs, faceUvs, faceNormals, vertexIndices));
     }
 
 

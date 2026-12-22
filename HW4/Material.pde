@@ -63,6 +63,69 @@ public class PhongMaterial extends Material {
 
 }
 
+public class TextureMaterial extends Material {
+    float Kd = 0.5;
+    float Ks = 0.5;
+    float m = 20;
+    boolean warnedMissingUV = false;
+    boolean flipV = false;
+    TextureFragmentShader textureFragmentShader;
+
+    TextureMaterial() {
+        this("Textures/Checkerboard.png");
+    }
+
+    TextureMaterial(String texturePath) {
+        this(texturePath, false);
+    }
+
+    TextureMaterial(String texturePath, boolean flipV) {
+        this.flipV = flipV;
+        PImage texture = loadImage(texturePath);
+        if (texture == null) {
+            throw new IllegalStateException("Could not load texture: " + texturePath);
+        }
+        texture.loadPixels();
+        textureFragmentShader = new TextureFragmentShader(texture);
+        textureFragmentShader.flipV = flipV;
+        shader = new Shader(new TextureVertexShader(), textureFragmentShader);
+    }
+
+    void toggleFlipV() {
+        flipV = !flipV;
+        textureFragmentShader.flipV = flipV;
+    }
+
+    Vector4[][] vertexShader(Triangle triangle, Matrix4 M) {
+        Matrix4 MVP = main_camera.Matrix().mult(M);
+        Vector3[] textureCoordinates = triangle.uvs;
+
+        if (textureCoordinates == null || textureCoordinates.length != 3
+                || textureCoordinates[0] == null || textureCoordinates[1] == null || textureCoordinates[2] == null) {
+            if (!warnedMissingUV) {
+                println("TextureMaterial: mesh is missing UVs; using object-space XY projection.");
+                warnedMissingUV = true;
+            }
+            textureCoordinates = new Vector3[3];
+            for (int i = 0; i < textureCoordinates.length; i++) {
+                textureCoordinates[i] = new Vector3(triangle.verts[i].x, triangle.verts[i].y, 0);
+            }
+        }
+
+        Vector4[][] r = shader.vertex.main(
+                new Object[] { triangle.verts, triangle.normal, textureCoordinates },
+                new Object[] { MVP, M });
+        return r;
+    }
+
+    Vector4 fragmentShader(Vector3 position, Vector4[] varying) {
+        return shader.fragment.main(new Object[] {
+                position, varying[0].xyz(), varying[1].xyz(), varying[2].xyz(),
+                albedo, new Vector3(Kd, Ks, m)
+        });
+    }
+}
+
 public class FlatMaterial extends Material {
     float Kd = 0.5;
     float Ks = 0.5;
@@ -111,5 +174,5 @@ public class GouraudMaterial extends Material {
 }
 
 public enum MaterialEnum {
-    DM, FM, GM, PM;
+    DM, FM, GM, PM, TM;
 }

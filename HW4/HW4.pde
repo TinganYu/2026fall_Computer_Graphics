@@ -64,6 +64,32 @@ String selectFile() {
     return "";
 }
 
+String selectTextureFile() {
+    JFileChooser fileChooser = new JFileChooser(new File(dataPath("Textures")));
+    fileChooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+    FileNameExtensionFilter filter = new FileNameExtensionFilter(
+            "Image files (PNG, JPG, BMP)", "png", "jpg", "jpeg", "bmp");
+    fileChooser.setFileFilter(filter);
+
+    int result = fileChooser.showOpenDialog(null);
+    if (result == JFileChooser.APPROVE_OPTION) {
+        return fileChooser.getSelectedFile().getAbsolutePath();
+    }
+    return "";
+}
+
+boolean textureFlipVForAssetPair(String objectName, String texturePath, boolean currentFlipV) {
+    String textureName = new File(texturePath).getName();
+    if (objectName.equalsIgnoreCase("cat") && textureName.equalsIgnoreCase("cat.jpg")) {
+        return true;
+    }
+    if (objectName.equalsIgnoreCase("Elon_Musk_head")
+            && textureName.equalsIgnoreCase("Elon_Musk_head.bmp")) {
+        return false;
+    }
+    return currentFlipV;
+}
+
 void cameraControl() {
     // TODO HW3 (Optional)
     // You can write your own camera control function here.

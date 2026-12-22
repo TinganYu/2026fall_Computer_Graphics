@@ -20,6 +20,60 @@ public class PhongVertexShader extends VertexShader {
     }
 }
 
+public class TextureVertexShader extends VertexShader {
+    Vector4[][] main(Object[] attribute, Object[] uniform) {
+        Vector3[] aVertexPosition = (Vector3[]) attribute[0];
+        Vector3[] aVertexNormal = (Vector3[]) attribute[1];
+        Vector3[] aTextureCoordinate = (Vector3[]) attribute[2];
+        Matrix4 MVP = (Matrix4) uniform[0];
+        Matrix4 M = (Matrix4) uniform[1];
+        Vector4[] gl_Position = new Vector4[3];
+        Vector4[] w_position = new Vector4[3];
+        Vector4[] w_normal = new Vector4[3];
+        Vector4[] textureCoordinate = new Vector4[3];
+
+        for (int i = 0; i < gl_Position.length; i++) {
+            gl_Position[i] = MVP.mult(aVertexPosition[i].getVector4(1.0));
+            w_position[i] = M.mult(aVertexPosition[i].getVector4(1.0));
+            w_normal[i] = M.mult(aVertexNormal[i].getVector4(0.0));
+            textureCoordinate[i] = aTextureCoordinate[i].getVector4(1.0);
+        }
+
+        Vector4[][] result = { gl_Position, w_position, w_normal, textureCoordinate };
+        return result;
+    }
+}
+
+public class TextureFragmentShader extends FragmentShader {
+    PImage texture;
+    PhongFragmentShader phongShader = new PhongFragmentShader();
+    boolean flipV = false;
+
+    TextureFragmentShader(PImage texture) {
+        this.texture = texture;
+    }
+
+    Vector4 main(Object[] varying) {
+        Vector3 position = (Vector3) varying[0];
+        Vector3 w_position = (Vector3) varying[1];
+        Vector3 w_normal = (Vector3) varying[2];
+        Vector3 uv = (Vector3) varying[3];
+        Vector3 albedo = (Vector3) varying[4];
+        Vector3 kdksm = (Vector3) varying[5];
+
+        float u = uv.x - floor(uv.x);
+        float v = uv.y - floor(uv.y);
+        int x = min(texture.width - 1, int(u * texture.width));
+        float sampleV = flipV ? 1.0f - v : v;
+        int y = min(texture.height - 1, int(sampleV * texture.height));
+        color texel = texture.pixels[y * texture.width + x];
+        Vector3 textureColor = new Vector3(red(texel) / 255.0, green(texel) / 255.0, blue(texel) / 255.0);
+        Vector3 texturedAlbedo = textureColor.product(albedo);
+
+        return phongShader.main(new Object[] { position, w_position, w_normal, texturedAlbedo, kdksm });
+    }
+}
+
 public class PhongFragmentShader extends FragmentShader {
     Vector4 main(Object[] varying) {
         Vector3 position = (Vector3) varying[0]; // 螢幕座標

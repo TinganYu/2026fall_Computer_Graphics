@@ -174,6 +174,6 @@ public class MaterialButton extends Button {
         textAlign(LEFT, CENTER);
         textSize(15);
         fill(0);
-        text(name, pos.x + 10, pos.y + 20);
+        text(name, pos.x + 10, pos.y + size.y / 2);
     }
 }
