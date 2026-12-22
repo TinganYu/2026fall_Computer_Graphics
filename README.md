@@ -19,7 +19,7 @@
 ```text
 MVP = 投影矩陣 × 觀察矩陣 × 模型矩陣
 ```
-![matrices](img/TransformationMatrices.gif)
+![matrices](HW3/img/TransformationMatrices.gif)
 
 #### 2. Depth Buffer 深度緩衝（20%）
 
@@ -41,7 +41,7 @@ public class DepthFragmentShader extends FragmentShader {
 }
 ```
 
-![Depth Buffer](img/DepthBuff.gif)
+![Depth Buffer](HW3/img/DepthBuff.gif)
 
 #### 3. 相機控制（20%）
 
@@ -59,7 +59,7 @@ public class DepthFragmentShader extends FragmentShader {
 - 相機位置變更後，每一幀會重新計算觀察矩陣。
 - 相機移動時，觀看目標保持固定。
 
-![CameraMove](img/CameraControl.gif)
+![CameraMove](HW3/img/CameraControl.gif)
 
 #### 4. 背面剔除（20%）
 
@@ -68,7 +68,7 @@ public class DepthFragmentShader extends FragmentShader {
 - 計算三角形的邊向量與法向量。
 - 使用螢幕座標法向量的 Z 分量，略過背向相機的三角形邊。
 - 正負判斷已考慮觀察轉換中的 X 軸鏡射方向。
-![BF Culling](img/BackfaceCulling.png)
+![BF Culling](HW3/img/BackfaceCulling.png)
 
 ## Bonus：3D Clipping
 
@@ -100,7 +100,7 @@ Triangle Edge
   → map()
   → Screen Space
 ```
-![image](img/3DClipping.png)
+![image](HW3/img/3DClipping.png)
 
 ## 操作方式
 
